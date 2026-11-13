@@ -33,6 +33,16 @@ def test_balances_sum_to_zero(trio):
     assert sum(compute_balances(trio).values()) == 0
 
 
+@pytest.mark.parametrize("payer", ["Аня", "Боря", "Вика"])
+def test_indivisible_expense_preserves_zero_balance(trio, payer):
+    trio.add_expense(payer=payer, amount=1000_00, description="Пицца")
+    expected = {"Аня": -33334, "Боря": -33333, "Вика": -33333}
+    expected[payer] += 1000_00
+    balances = compute_balances(trio)
+    assert balances == expected
+    assert sum(balances.values()) == 0
+
+
 def test_unknown_payer_rejected(trio):
     with pytest.raises(DomainError):
         trio.add_expense(payer="Гоша", amount=100)
