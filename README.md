@@ -30,13 +30,18 @@ skinemsya expense add --payer Аня --amount 1500 --desc "Продукты"
 skinemsya expense add --payer Боря --amount 600 --for Боря,Вика --desc "Такси"
 skinemsya expenses      # список трат
 skinemsya balance       # кто в плюсе, кто в минусе
+skinemsya settle        # кто кому сколько переводит
 ```
 
 Готовый пример поездки на 6 человек:
 
 ```bash
 skinemsya --file examples/karelia.json balance
+skinemsya --file examples/karelia.json settle
 ```
+
+`settle` показывает план с минимальным числом переводов и оставляет JSON группы
+без изменений. Точный поиск может занять много времени для большой группы.
 
 ## Разработка
 
@@ -53,6 +58,7 @@ src/skinemsya/
   models.py     # Group, Expense, валидация
   split.py      # как делится одна трата между участниками
   balance.py    # балансы участников группы
+  settle.py     # план переводов по балансам
   storage.py    # JSON-файл группы
   cli.py        # argparse-команды
 tests/          # pytest
