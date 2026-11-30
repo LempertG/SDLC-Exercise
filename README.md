@@ -30,12 +30,23 @@ skinemsya expense add --payer Аня --amount 1500 --desc "Продукты"
 skinemsya expense add --payer Боря --amount 600 --for Боря,Вика --desc "Такси"
 skinemsya expenses      # список трат
 skinemsya balance       # кто в плюсе, кто в минусе
+skinemsya settle        # кто кому переводит, чтобы закрыть долги
 ```
 
 Готовый пример поездки на 6 человек:
 
 ```bash
 skinemsya --file examples/karelia.json balance
+skinemsya --file examples/karelia.json settle
+```
+
+Для Карелии `settle` выдаёт план из четырёх переводов.
+
+```text
+Гоша → Аня: 4 000.00 ₽
+Дима → Боря: 2 000.00 ₽
+Дима → Вика: 2 000.00 ₽
+Егор → Аня: 3 000.00 ₽
 ```
 
 ## Разработка
@@ -53,6 +64,7 @@ src/skinemsya/
   models.py     # Group, Expense, валидация
   split.py      # как делится одна трата между участниками
   balance.py    # балансы участников группы
+  settle.py     # план взаиморасчётов с минимумом переводов
   storage.py    # JSON-файл группы
   cli.py        # argparse-команды
 tests/          # pytest
