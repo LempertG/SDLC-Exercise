@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import deque
+from collections import Counter, deque
 from collections.abc import Iterator
 from dataclasses import dataclass
 from string import ascii_lowercase
@@ -35,40 +35,59 @@ def _name_key(name: str) -> tuple[tuple[int, ...], str]:
 
 def _zero_sum_groups(amounts: list[int]) -> Iterator[list[int]]:
     """Возвращает подгруппы как списки индексов в порядке восстановления."""
-    size = 1 << len(amounts)
-    totals = [0] * size
-    scores = bytearray(size)
-    for subset in range(1, size):
-        lowest = subset & -subset
-        totals[subset] = totals[subset ^ lowest] + amounts[lowest.bit_length() - 1]
+    creditors = sum(amount > 0 for amount in amounts)
+    if min(creditors, len(amounts) - creditors) == 1:
+        # Каждой нулевой подгруппе нужен участник с балансом каждого знака.
+        yield list(range(len(amounts)))
+        return
 
-        # Дописывая последнего участника, получаем ещё один нулевой префикс,
-        # если сумма всего подмножества равна нулю.
+    # Подмножества с одинаковыми наборами балансов имеют одинаковую оценку.
+    # Кодируем состояние числом, где каждый разряд хранит кратность баланса.
+    digits_by_amount = {}
+    size = 1
+    for amount, limit in Counter(amounts).items():
+        base = limit + 1
+        digits_by_amount[amount] = (size, base)
+        size *= base
+
+    scores: dict[int, int] = {}
+    for state in range(1, size):
+        digits = state
+        total = 0
         best = 0
-        candidates = subset
-        while candidates:
-            bit = candidates & -candidates
-            score = scores[subset ^ bit]
-            if score > best:
-                best = score
-            candidates ^= bit
-        scores[subset] = best + (totals[subset] == 0)
+        for amount, (step, base) in digits_by_amount.items():
+            digits, count = divmod(digits, base)
+            if count:
+                total += count * amount
+                score = scores.get(state - step, 0)
+                if score > best:
+                    best = score
+            if not digits:
+                break
+        # Нулевая сумма добавляет один нулевой префикс к лучшему предшественнику.
+        score = best + (total == 0)
+        if score:
+            scores[state] = score
 
-    remaining = size - 1
+    state = size - 1
+    total = 0
+    remaining = dict(enumerate(amounts))
     subgroup = []
     while remaining:
-        target = scores[remaining] - (totals[remaining] == 0)
-        candidates = remaining
-        # Младшие биты соответствуют первым именам в порядке сортировки.
-        while True:
-            bit = candidates & -candidates
-            if scores[remaining ^ bit] == target:
+        target = scores.get(state, 0) - (total == 0)
+        # Обход индексов сохраняет порядок имён при равных оценках.
+        for index in remaining:
+            amount = remaining[index]
+            step, _ = digits_by_amount[amount]
+            predecessor = state - step
+            if scores.get(predecessor, 0) == target:
                 break
-            candidates ^= bit
 
-        subgroup.append(bit.bit_length() - 1)
-        remaining ^= bit
-        if totals[remaining] == 0:
+        del remaining[index]
+        subgroup.append(index)
+        state = predecessor
+        total -= amount
+        if total == 0:
             yield subgroup
             subgroup = []
 

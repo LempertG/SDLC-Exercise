@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from io import TextIOWrapper
 from pathlib import Path
 
 from .balance import compute_balances
@@ -98,12 +99,19 @@ def _cmd_balance(args: argparse.Namespace) -> int:
 
 def _cmd_settle(args: argparse.Namespace) -> int:
     transfers = settle(load_group(args.file))
-    if not transfers:
-        print("Все в расчёте.")
+    lines = []
     for transfer in transfers:
         sender = transfer.sender.translate(_SETTLE_NAME_ESCAPES)
         recipient = transfer.recipient.translate(_SETTLE_NAME_ESCAPES)
-        print(f"{sender} → {recipient}: {format_rub(transfer.amount)}")
+        lines.append(f"{sender} → {recipient}: {format_rub(transfer.amount)}")
+
+    output = "\n".join(lines) if lines else "Все в расчёте."
+    if isinstance(sys.stdout, TextIOWrapper):
+        try:
+            output.encode(sys.stdout.encoding)
+        except UnicodeEncodeError:
+            sys.stdout.reconfigure(encoding="utf-8")
+    print(output)
     return 0
 
 
