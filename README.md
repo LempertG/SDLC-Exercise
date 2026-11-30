@@ -49,6 +49,23 @@ skinemsya --file examples/karelia.json settle
 Егор → Аня: 3 000.00 ₽
 ```
 
+Чтобы скопировать план в чат, используйте `--format chat`.
+
+```bash
+skinemsya --file examples/karelia.json settle --format chat
+```
+
+```text
+💸 Взаиморасчёты
+
+Гоша → Аня: 4 000.00 ₽
+Дима → Боря: 2 000.00 ₽
+Дима → Вика: 2 000.00 ₽
+Егор → Аня: 3 000.00 ₽
+
+Итого: 4 перевода на 11 000.00 ₽
+```
+
 ## Разработка
 
 ```bash
